@@ -1,0 +1,26 @@
+"""API Routes for Voice AI Agent Builder"""
+
+from flask import Blueprint
+from app.routes.agents import agents_bp
+from app.routes.voices import voices_bp
+from app.routes.business import business_bp
+
+# Create main API blueprint
+api_blueprint = Blueprint('api', __name__, url_prefix='/api')
+
+# Register sub-blueprints
+api_blueprint.register_blueprint(agents_bp)
+api_blueprint.register_blueprint(voices_bp)
+api_blueprint.register_blueprint(business_bp)
+
+@api_blueprint.route('/')
+def api_index():
+    return {
+        'service': 'Voice AI Assistant Builder API',
+        'version': '1.0.0',
+        'endpoints': {
+            'agents': '/agents',
+            'voices': '/voices',
+            'business': '/business-types',
+        }
+    }, 200

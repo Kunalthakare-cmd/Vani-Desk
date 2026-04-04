@@ -47,6 +47,10 @@ class KnowledgeService:
             'contentLength': len(content) if content else 0
         }
         
+        # NEW: Extract structure from content and save to DB
+        if content:
+            self._structured_extraction(agent_id, content, 'document')
+        
         return {
             'success': True,
             'filename': filename,
@@ -90,6 +94,10 @@ class KnowledgeService:
             'addedAt': datetime.now().isoformat(),
             'length': len(description)
         }
+        
+        # EXTRACT STRUCTURE 
+        if description:
+            self._structured_extraction(agent_id, description, 'description')
         
         return {
             'success': True,
@@ -136,3 +144,39 @@ class KnowledgeService:
         except Exception as e:
             print(f"Error extracting content: {e}")
             return None
+
+    def _structured_extraction(self, agent_id, content, source_type):
+        """Uses Gemini to parse unstructured content into structured DB elements"""
+        try:
+            import google.generativeai as genai
+            from app.services.db import extracted_knowledge_collection
+            
+            api_key = os.environ.get('GEMINI_API_KEY')
+            if not api_key:
+                return False
+                
+            genai.configure(api_key=api_key)
+            model = genai.GenerativeModel("gemini-1.5-flash")
+            
+            prompt = f"Analyze the following {source_type} content provided by a business. Extract all factual information into a structured JSON list of key-value pairs or categories. For example, if it's FAQs, extract questions and answers. If it's business description, extract hours, policies, or services.\n\nContent:\n{content}\n\nOutput ONLY a valid JSON object starting with {{ and ending with }}. Example: {{\"facts\": [ {{\"category\": \"policy\", \"detail\": \"No refunds\"}} ]}}"
+            response = model.generate_content(prompt)
+            
+            text_response = response.text
+            json_str = text_response
+            if "```json" in json_str:
+                json_str = json_str.split("```json")[1].split("```")[0].strip()
+            elif "```" in json_str:
+                json_str = json_str.split("```")[1].split("```")[0].strip()
+                
+            structured_data = json.loads(json_str)
+            
+            extracted_knowledge_collection.insert_one({
+                'agent_id': agent_id,
+                'source': source_type,
+                'extracted_at': datetime.now().isoformat(),
+                'data': structured_data
+            })
+            return True
+        except Exception as e:
+            print(f"Failed to extract structured knowledge: {e}")
+            return False

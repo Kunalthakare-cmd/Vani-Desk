@@ -40,12 +40,38 @@ const BUSINESS_DOMAINS = [
 
 export const DomainSelectionPage = () => {
     const navigate = useNavigate();
+<<<<<<< HEAD
     const user = JSON.parse(localStorage.getItem('user') || '{}');
     const [step, setStep] = useState(1); // 1 = personal/business, 2 = domain
     const [assistantType, setAssistantType] = useState(null);
 
     const handleTypeSelect = (typeId) => {
         setAssistantType(typeId);
+=======
+    const [user, setUser] = React.useState(JSON.parse(localStorage.getItem('user') || '{}'));
+    const [step, setStep] = useState(1);
+    const [editingCity, setEditingCity] = useState(false);
+    const [cityDraft, setCityDraft] = useState(user.city || localStorage.getItem('userCity') || '');
+
+    const saveCity = async () => {
+        if (!cityDraft.trim()) return;
+        try {
+            await import('axios').then(({ default: axios }) =>
+                axios.post('http://localhost:5000/api/auth/update-city',
+                    { city: cityDraft.trim() },
+                    { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+                )
+            );
+        } catch (_) {}
+        const updated = { ...user, city: cityDraft.trim() };
+        localStorage.setItem('user', JSON.stringify(updated));
+        localStorage.setItem('userCity', cityDraft.trim());
+        setUser(updated);
+        setEditingCity(false);
+    };
+
+    const handleTypeSelect = (typeId) => {
+>>>>>>> ba90f48 (Hospital Bot 100% done)
         localStorage.setItem('assistantType', typeId);
         if (typeId === 'personal') {
             localStorage.setItem('selectedDomain', 'personal');
@@ -64,11 +90,20 @@ export const DomainSelectionPage = () => {
         }
     };
 
+<<<<<<< HEAD
+=======
+    const city = user.city || localStorage.getItem('userCity') || '';
+
+>>>>>>> ba90f48 (Hospital Bot 100% done)
     return (
         <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white py-12 px-4">
             <div className="max-w-5xl mx-auto">
                 {/* Header */}
+<<<<<<< HEAD
                 <div className="flex justify-between items-center mb-10">
+=======
+                <div className="flex justify-between items-start mb-10">
+>>>>>>> ba90f48 (Hospital Bot 100% done)
                     <div>
                         {step === 2 && (
                             <button onClick={() => setStep(1)} className="text-blue-500 text-sm font-semibold hover:underline mb-2 flex items-center gap-1">
@@ -81,8 +116,34 @@ export const DomainSelectionPage = () => {
                         <p className="text-gray-500 mt-1">
                             {step === 1 ? 'What kind of assistant do you need?' : 'Choose the industry that best fits your business'}
                         </p>
+<<<<<<< HEAD
                     </div>
                     <button onClick={() => { localStorage.clear(); navigate('/auth'); }} className="text-red-500 font-semibold hover:underline text-sm">
+=======
+                        {/* City badge */}
+                        <div className="mt-3 flex items-center gap-2">
+                            {editingCity ? (
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        value={cityDraft}
+                                        onChange={(e) => setCityDraft(e.target.value)}
+                                        onKeyDown={(e) => e.key === 'Enter' && saveCity()}
+                                        className="border border-blue-300 rounded-lg px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 w-36"
+                                        autoFocus
+                                    />
+                                    <button onClick={saveCity} className="text-xs bg-blue-600 text-white px-3 py-1 rounded-lg font-semibold hover:bg-blue-700">Save</button>
+                                    <button onClick={() => setEditingCity(false)} className="text-xs text-gray-400 hover:text-gray-600">Cancel</button>
+                                </div>
+                            ) : (
+                                <button onClick={() => setEditingCity(true)}
+                                    className="flex items-center gap-1.5 bg-blue-100 text-blue-700 text-xs font-semibold px-3 py-1.5 rounded-full hover:bg-blue-200 transition">
+                                    📍 {city || 'Set your city'} <span className="text-blue-400 ml-1">✏️</span>
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                    <button onClick={() => { localStorage.clear(); navigate('/auth'); }} className="text-red-500 font-semibold hover:underline text-sm mt-1">
+>>>>>>> ba90f48 (Hospital Bot 100% done)
                         Logout
                     </button>
                 </div>

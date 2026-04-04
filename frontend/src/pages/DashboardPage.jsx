@@ -138,6 +138,10 @@ export const DashboardPage = () => {
         hospital_name: '', address: '', phone: '', email: '',
         website: '', registration_no: '', established_year: '',
         total_beds: '', emergency_contact: '', description: '',
+<<<<<<< HEAD
+=======
+        city: localStorage.getItem('userCity') || '',
+>>>>>>> ba90f48 (Hospital Bot 100% done)
     });
 
     const [beds, setBeds] = useState([
@@ -247,6 +251,10 @@ export const DashboardPage = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         {[
                             { key: 'hospital_name', label: 'Hospital Name', placeholder: 'City General Hospital' },
+<<<<<<< HEAD
+=======
+                            { key: 'city', label: 'City', placeholder: 'e.g. Pune, Mumbai' },
+>>>>>>> ba90f48 (Hospital Bot 100% done)
                             { key: 'phone', label: 'Phone', placeholder: '+91 98765 43210' },
                             { key: 'email', label: 'Email', placeholder: 'info@hospital.com' },
                             { key: 'website', label: 'Website', placeholder: 'https://hospital.com' },

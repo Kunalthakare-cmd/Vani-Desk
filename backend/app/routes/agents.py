@@ -52,19 +52,34 @@ def general_chat():
     """Domain-aware general bot — does NOT inject hospital data."""
     try:
         data = request.get_json()
+<<<<<<< HEAD
         message = data.get('message', '').strip()
         domain = data.get('domain', 'other')
         agent_id = data.get('agentId', 'general')
+=======
+        message  = data.get('message', '').strip()
+        domain   = data.get('domain', 'other')
+        agent_id = data.get('agentId', 'general')
+        city     = data.get('city', '').strip() or None
+        language = data.get('language', 'English').strip()
+>>>>>>> ba90f48 (Hospital Bot 100% done)
 
         if not message:
             return jsonify({'error': 'message is required'}), 400
 
+<<<<<<< HEAD
         response = agent_service.generate_general_response(domain, message, agent_id)
         return jsonify({
             'agentId': agent_id,
             'domain': domain,
             'userMessage': message,
             'agentResponse': response,
+=======
+        response = agent_service.generate_general_response(domain, message, agent_id, city=city, language=language)
+        return jsonify({
+            'agentId': agent_id, 'domain': domain,
+            'userMessage': message, 'agentResponse': response,
+>>>>>>> ba90f48 (Hospital Bot 100% done)
             'timestamp': datetime.datetime.now().isoformat(),
         }), 200
     except Exception as e:
@@ -118,26 +133,60 @@ def build_agent(agent_id):
 
 @agents_bp.route('/<agent_id>/test', methods=['POST'])
 def test_agent(agent_id):
+<<<<<<< HEAD
     """Healthcare bot — fetches real-time MongoDB hospital data."""
     try:
         data = request.get_json()
         message = data.get('message', '').strip()
+=======
+    """Healthcare bot — multi-hospital, stateful, multilingual."""
+    try:
+        data = request.get_json()
+        message    = data.get('message', '').strip()
+        city       = data.get('city', '').strip() or None
+        session_id = data.get('session_id', '').strip() or None
+        language   = data.get('language', 'English').strip()
+>>>>>>> ba90f48 (Hospital Bot 100% done)
 
         agent = agent_service.get_agent(agent_id)
         if not agent:
             return jsonify({'error': 'Agent not found'}), 404
 
+<<<<<<< HEAD
         response = agent_service.generate_response(agent_id, message)
+=======
+        response = agent_service.generate_response(
+            agent_id, message, city=city, session_id=session_id, language=language
+        )
+>>>>>>> ba90f48 (Hospital Bot 100% done)
         return jsonify({
-            'agentId': agent_id,
-            'userMessage': message,
+            'agentId':       agent_id,
+            'userMessage':   message,
             'agentResponse': response,
+<<<<<<< HEAD
             'timestamp': datetime.datetime.now().isoformat(),
+=======
+            'timestamp':     datetime.datetime.now().isoformat(),
+>>>>>>> ba90f48 (Hospital Bot 100% done)
         }), 200
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
 
+<<<<<<< HEAD
+=======
+@agents_bp.route('/<agent_id>/reset-session', methods=['POST'])
+def reset_session(agent_id):
+    """Reset conversation state for a session (called when user ends call)."""
+    try:
+        session_id = (request.get_json() or {}).get('session_id', agent_id)
+        agent_service.reset_session(session_id)
+        return jsonify({'message': 'Session reset'}), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+>>>>>>> ba90f48 (Hospital Bot 100% done)
 @agents_bp.route('/<agent_id>/status', methods=['GET'])
 def get_agent_status(agent_id):
     try:

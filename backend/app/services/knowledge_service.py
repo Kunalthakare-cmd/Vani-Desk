@@ -156,7 +156,7 @@ class KnowledgeService:
                 return False
                 
             genai.configure(api_key=api_key)
-            model = genai.GenerativeModel("gemini-1.5-flash")
+            model = genai.GenerativeModel("gemini-2.5-flash")
             
             prompt = f"Analyze the following {source_type} content provided by a business. Extract all factual information into a structured JSON list of key-value pairs or categories. For example, if it's FAQs, extract questions and answers. If it's business description, extract hours, policies, or services.\n\nContent:\n{content}\n\nOutput ONLY a valid JSON object starting with {{ and ending with }}. Example: {{\"facts\": [ {{\"category\": \"policy\", \"detail\": \"No refunds\"}} ]}}"
             response = model.generate_content(prompt)

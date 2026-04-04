@@ -19,18 +19,14 @@ export const AuthPage = () => {
             if (isLogin) {
                 const res = await axios.post('http://localhost:5000/api/auth/login', {
                     email: formData.email,
-                    password: formData.password
+                    password: formData.password,
                 });
                 localStorage.setItem('token', res.data.token);
                 localStorage.setItem('user', JSON.stringify(res.data.user));
-                
-                if (res.data.user.role === 'business') {
-                    navigate('/dashboard');
-                } else {
-                    navigate('/bot');
-                }
+                // Always go to domain selection — never directly to dashboard or bot
+                navigate('/domain-select');
             } else {
-                const res = await axios.post('http://localhost:5000/api/auth/register', formData);
+                await axios.post('http://localhost:5000/api/auth/register', formData);
                 alert('Registered successfully. Please login.');
                 setIsLogin(true);
             }
@@ -49,45 +45,50 @@ export const AuthPage = () => {
 
             <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
                 <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
-                    {error && <div className="mb-4 text-red-600 text-center font-medium bg-red-50 p-2 rounded">{error}</div>}
+                    {error && (
+                        <div className="mb-4 text-red-600 text-center font-medium bg-red-50 p-2 rounded">
+                            {error}
+                        </div>
+                    )}
                     <form className="space-y-6" onSubmit={handleSubmit}>
                         {!isLogin && (
                             <div>
                                 <label className="block text-sm font-medium text-gray-700">Full Name</label>
-                                <input name="name" type="text" required onChange={handleChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3" />
+                                <input name="name" type="text" required onChange={handleChange}
+                                    className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3" />
                             </div>
                         )}
-                        
                         <div>
                             <label className="block text-sm font-medium text-gray-700">Email address</label>
-                            <input name="email" type="email" required onChange={handleChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3" />
+                            <input name="email" type="email" required onChange={handleChange}
+                                className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3" />
                         </div>
-
                         <div>
                             <label className="block text-sm font-medium text-gray-700">Password</label>
-                            <input name="password" type="password" required onChange={handleChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3" />
+                            <input name="password" type="password" required onChange={handleChange}
+                                className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3" />
                         </div>
-
                         {!isLogin && (
                             <div>
                                 <label className="block text-sm font-medium text-gray-700">Account Type</label>
-                                <select name="role" value={formData.role} onChange={handleChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+                                <select name="role" value={formData.role} onChange={handleChange}
+                                    className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 sm:text-sm">
                                     <option value="user">User - Voice Bot</option>
                                     <option value="business">Business Owner</option>
                                 </select>
                             </div>
                         )}
-
                         <div>
-                            <button type="submit" className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700">
+                            <button type="submit"
+                                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700">
                                 {isLogin ? 'Sign in' : 'Register'}
                             </button>
                         </div>
                     </form>
-
                     <div className="mt-6 text-center">
-                        <button onClick={() => setIsLogin(!isLogin)} className="text-blue-600 hover:text-blue-500 font-medium text-sm">
-                            {isLogin ? "Don't have an account? Register" : "Already have an account? Sign in"}
+                        <button onClick={() => setIsLogin(!isLogin)}
+                            className="text-blue-600 hover:text-blue-500 font-medium text-sm">
+                            {isLogin ? "Don't have an account? Register" : 'Already have an account? Sign in'}
                         </button>
                     </div>
                 </div>

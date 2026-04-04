@@ -1,32 +1,29 @@
 """Agent creation and management routes"""
 
+import uuid
+import datetime
 from flask import Blueprint, request, jsonify
 from app.services.agent_service import AgentService
 from app.services.knowledge_service import KnowledgeService
-import uuid
 
 agents_bp = Blueprint('agents', __name__, url_prefix='/agents')
 agent_service = AgentService()
 knowledge_service = KnowledgeService()
 
+
 @agents_bp.route('', methods=['GET'])
 def list_agents():
-    """List all agents"""
-    agents = agent_service.list_agents()
-    return jsonify(agents), 200
+    return jsonify(agent_service.list_agents()), 200
+
 
 @agents_bp.route('/create', methods=['POST'])
 def create_agent():
-    """Create a new agent"""
     try:
         data = request.get_json()
-        
-        # Validate required fields
-        required_fields = ['agentName', 'personality', 'voice', 'language']
-        if not all(field in data for field in required_fields):
+        required = ['agentName', 'personality', 'voice', 'language']
+        if not all(f in data for f in required):
             return jsonify({'error': 'Missing required fields'}), 400
-        
-        # Create agent
+
         agent_id = str(uuid.uuid4())
         agent_data = {
             'id': agent_id,
@@ -40,22 +37,45 @@ def create_agent():
             'serviceType': data.get('serviceType'),
             'status': 'created',
         }
-        
-        # Save agent
         agent_service.create_agent(agent_data)
-        
-        return jsonify({
-            'agentId': agent_id,
-            'message': 'Agent created successfully',
-            'agent': agent_data
-        }), 201
-        
+        return jsonify({'agentId': agent_id, 'message': 'Agent created successfully', 'agent': agent_data}), 201
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+
+# -----------------------------------------------------------------------
+# GENERAL BOT endpoint — must be defined BEFORE /<agent_id> routes
+# so Flask doesn't treat "general" as an agent_id
+# -----------------------------------------------------------------------
+@agents_bp.route('/general/chat', methods=['POST'])
+def general_chat():
+    """Domain-aware general bot — does NOT inject hospital data."""
+    try:
+        data = request.get_json()
+        message = data.get('message', '').strip()
+        domain = data.get('domain', 'other')
+        agent_id = data.get('agentId', 'general')
+
+        if not message:
+            return jsonify({'error': 'message is required'}), 400
+
+        response = agent_service.generate_general_response(domain, message, agent_id)
+        return jsonify({
+            'agentId': agent_id,
+            'domain': domain,
+            'userMessage': message,
+            'agentResponse': response,
+            'timestamp': datetime.datetime.now().isoformat(),
+        }), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+# -----------------------------------------------------------------------
+# Per-agent routes — keep these AFTER the static routes above
+# -----------------------------------------------------------------------
 @agents_bp.route('/<agent_id>', methods=['GET'])
 def get_agent(agent_id):
-    """Get agent details"""
     try:
         agent = agent_service.get_agent(agent_id)
         if not agent:
@@ -64,86 +84,62 @@ def get_agent(agent_id):
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+
 @agents_bp.route('/<agent_id>/knowledge', methods=['POST'])
 def upload_knowledge(agent_id):
-    """Upload knowledge/documents for an agent"""
     try:
-        # Get agent to verify it exists
         agent = agent_service.get_agent(agent_id)
         if not agent:
             return jsonify({'error': 'Agent not found'}), 404
-        
-        # Handle file upload
+
         if 'file' in request.files:
-            file = request.files['file']
-            result = knowledge_service.process_file(agent_id, file)
-            return jsonify(result), 200
-        
-        # Handle URL
+            return jsonify(knowledge_service.process_file(agent_id, request.files['file'])), 200
         if 'url' in request.form:
-            url = request.form.get('url')
-            result = knowledge_service.scrape_url(agent_id, url)
-            return jsonify(result), 200
-        
-        # Handle description
+            return jsonify(knowledge_service.scrape_url(agent_id, request.form.get('url'))), 200
         if 'description' in request.form:
-            description = request.form.get('description')
-            result = knowledge_service.add_description(agent_id, description)
-            return jsonify(result), 200
-        
+            return jsonify(knowledge_service.add_description(agent_id, request.form.get('description'))), 200
+
         return jsonify({'error': 'No knowledge data provided'}), 400
-        
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
 
 @agents_bp.route('/<agent_id>/build', methods=['POST'])
 def build_agent(agent_id):
-    """Build and train the agent"""
     try:
         agent = agent_service.get_agent(agent_id)
         if not agent:
             return jsonify({'error': 'Agent not found'}), 404
-        
-        # Simulate agent building process (6-7 seconds)
-        result = agent_service.build_agent(agent_id)
-        
-        return jsonify({
-            'agentId': agent_id,
-            'status': 'ready',
-            'message': 'Agent built successfully',
-            'buildTime': 6.5
-        }), 200
-        
+        agent_service.build_agent(agent_id)
+        return jsonify({'agentId': agent_id, 'status': 'ready', 'message': 'Agent built successfully', 'buildTime': 6.5}), 200
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+
 @agents_bp.route('/<agent_id>/test', methods=['POST'])
 def test_agent(agent_id):
-    """Test the agent with a voice call simulation"""
+    """Healthcare bot — fetches real-time MongoDB hospital data."""
     try:
         data = request.get_json()
-        message = data.get('message', '')
-        
+        message = data.get('message', '').strip()
+
         agent = agent_service.get_agent(agent_id)
         if not agent:
             return jsonify({'error': 'Agent not found'}), 404
-        
-        # Simulate agent response
+
         response = agent_service.generate_response(agent_id, message)
-        
         return jsonify({
             'agentId': agent_id,
             'userMessage': message,
             'agentResponse': response,
-            'timestamp': str(__import__('datetime').datetime.now())
+            'timestamp': datetime.datetime.now().isoformat(),
         }), 200
-        
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+
 @agents_bp.route('/<agent_id>/status', methods=['GET'])
 def get_agent_status(agent_id):
-    """Get agent building/training status"""
     try:
         status = agent_service.get_agent_status(agent_id)
         if not status:

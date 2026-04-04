@@ -480,6 +480,12 @@ class AgentService:
             return "Gemini API key is missing. Please set GEMINI_API_KEY in the .env file."
 
         domain_prompts = {
+            'personal': (
+                "You are a warm, efficient personal productivity voice assistant. You help with daily tasks, "
+                "calendar planning, reminders, and general life organization. Confirm actions clearly when the user "
+                "adds or changes plans. If they are vague about time or date, ask one short follow-up. "
+                "Keep replies brief and natural for speech."
+            ),
             'banking': (
                 "You are a professional banking assistant. Help users with loan inquiries, "
                 "account information, EMI calculations, and financial products. Be clear and accurate."

@@ -4,6 +4,7 @@ import { Phone, Mic, MicOff, Send } from 'lucide-react';
 import { agentAPI } from '../api/client';
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 const newSessionId = () => `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
@@ -70,6 +71,17 @@ function getBestVoice(ttsLang, voices) {
 
 >>>>>>> ba90f48 (Hospital Bot 100% done)
 export const Step7TestAgent = ({ agentId, domain }) => {
+=======
+/**
+ * @param {object} props
+ * @param {string} props.agentId
+ * @param {string} props.domain
+ * @param {boolean} [props.embedded] — tighter layout when nested in another page
+ * @param {(text: string) => { skipRemote?: boolean, agentText?: string, prefix?: string } | void} [props.personalHandler] — personal productivity: clarify without API, or prefix confirmation before API reply
+ * @param {(rawAgentText: string) => void} [props.onAssistantTranscript] — e.g. extract calendar/tasks from assistant reply without speaking
+ */
+export const Step7TestAgent = ({ agentId, domain, embedded, personalHandler, onAssistantTranscript }) => {
+>>>>>>> 30a705b (Personalised Feature Done)
     const [isCallActive, setIsCallActive] = useState(false);
     const [isMicOn, setIsMicOn]           = useState(false);
     const [messages, setMessages]         = useState([]);
@@ -170,7 +182,9 @@ export const Step7TestAgent = ({ agentId, domain }) => {
 
     const handleCall = () => {
         setIsCallActive(true);
-        const greeting = 'Hello! How can I help you today?';
+        const greeting = personalHandler
+            ? "Hi! I'm your personal assistant. Tell me tasks, meetings, or reminders, or ask me anything."
+            : 'Hello! How can I help you today?';
         setMessages([{ id: Date.now(), text: greeting, sender: 'agent', timestamp: new Date() }]);
         speakText(greeting);
     };
@@ -307,6 +321,17 @@ export const Step7TestAgent = ({ agentId, domain }) => {
         const isHealthcare = domain === 'healthcare' || (!domain && agentId !== 'general');
         const lang = langRef.current;
 
+        const personal = typeof personalHandler === 'function' ? personalHandler(textToSend) : null;
+
+        if (personal?.skipRemote && personal.agentText) {
+            setMessages((prev) => [
+                ...prev,
+                { id: Date.now() + 1, text: personal.agentText, sender: 'agent', timestamp: new Date() },
+            ]);
+            speakText(personal.agentText);
+            return;
+        }
+
         try {
             let response;
 <<<<<<< HEAD
@@ -321,8 +346,15 @@ export const Step7TestAgent = ({ agentId, domain }) => {
                 response = await agentAPI.testGeneralAgent(textToSend, domain || 'other');
             }
 
-            const agentResponseText =
-                response.data.agentResponse || 'I am processing your request. Please hold on.';
+            const rawAgentText = response.data.agentResponse || 'I am processing your request. Please hold on.';
+            if (typeof onAssistantTranscript === 'function') {
+                onAssistantTranscript(rawAgentText);
+            }
+
+            let agentResponseText = rawAgentText;
+            if (personal?.prefix) {
+                agentResponseText = `${personal.prefix} ${agentResponseText}`.trim();
+            }
 
             setMessages((prev) => [
                 ...prev,
@@ -335,21 +367,37 @@ export const Step7TestAgent = ({ agentId, domain }) => {
             if (error.response?.status === 404) errorMsg = 'Agent not found in the backend.';
             else if (error.response?.data?.error) errorMsg = `Server error: ${error.response.data.error}`;
 
+            const combined = personal?.prefix ? `${personal.prefix} ${errorMsg}`.trim() : errorMsg;
+
             setMessages((prev) => [
                 ...prev,
-                { id: Date.now() + 1, text: errorMsg, sender: 'agent', timestamp: new Date() },
+                { id: Date.now() + 1, text: combined, sender: 'agent', timestamp: new Date() },
             ]);
-            speakText(errorMsg);
+            speakText(combined);
         }
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-primary-50 to-white py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl mx-auto">
-                <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-                    <h1 className="text-4xl lg:text-5xl font-bold text-secondary mb-4">Test Your Agent</h1>
-                    <p className="text-xl text-gray-600 mb-12">Call your agent and test it with real voice interactions</p>
-                </motion.div>
+        <div
+            className={
+                embedded
+                    ? 'w-full'
+                    : 'min-h-screen bg-gradient-to-br from-primary-50 to-white py-12 px-4 sm:px-6 lg:px-8'
+            }
+        >
+            <div className={embedded ? 'w-full' : 'max-w-2xl mx-auto'}>
+                {!embedded && (
+                    <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+                        <h1 className="text-4xl lg:text-5xl font-bold text-secondary mb-4">Test Your Agent</h1>
+                        <p className="text-xl text-gray-600 mb-12">Call your agent and test it with real voice interactions</p>
+                    </motion.div>
+                )}
+                {embedded && (
+                    <div className="mb-4">
+                        <h2 className="text-xl font-bold text-gray-900">Voice assistant</h2>
+                        <p className="text-sm text-gray-500">Speak or type — tasks and meetings sync to the panel</p>
+                    </div>
+                )}
 
 =======
             if (isHealthcare) {
@@ -700,6 +748,7 @@ export const Step7TestAgent = ({ agentId, domain }) => {
                 </motion.div>
 
 <<<<<<< HEAD
+<<<<<<< HEAD
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -731,6 +780,30 @@ export const Step7TestAgent = ({ agentId, domain }) => {
 >>>>>>> ba90f48 (Hospital Bot 100% done)
                     </ul>
                 </motion.div>
+=======
+                {!embedded && (
+                    <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.6, delay: 0.2 }}
+                        className="mt-8 p-6 bg-blue-50/50 border border-blue-100 rounded-2xl"
+                    >
+                        <h3 className="font-bold text-blue-900 mb-2 flex items-center gap-2">
+                            <span className="text-xl">⚡</span> Fast Voice Experience Engine
+                        </h3>
+                        <ul className="text-blue-800 space-y-2 text-sm leading-relaxed">
+                            <li className="flex items-start gap-2">
+                                <span className="mt-1 w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
+                                Speech renders instantly via browser APIs — no remote TTS latency.
+                            </li>
+                            <li className="flex items-start gap-2">
+                                <span className="mt-1 w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
+                                Click the microphone to talk to your agent hands-free.
+                            </li>
+                        </ul>
+                    </motion.div>
+                )}
+>>>>>>> 30a705b (Personalised Feature Done)
             </div>
         </div>
     );

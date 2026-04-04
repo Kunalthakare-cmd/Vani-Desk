@@ -73,40 +73,6 @@ To become the **Shopify for Voice AI**, enabling anyone to build and deploy voic
 
 ## 📁 Project Structure
 
-Voice AI Assistant Builder/
-├── frontend/ # React SPA
-│ ├── src/
-│ │ ├── components/ # Reusable UI components
-│ │ ├── pages/ # Page components
-│ │ ├── hooks/ # Custom React hooks
-│ │ ├── api/ # API client
-│ │ ├── constants/ # Constants & data
-│ │ ├── App.jsx
-│ │ ├── main.jsx
-│ │ └── globals.css
-│ ├── public/
-│ ├── index.html
-│ ├── vite.config.js
-│ ├── tailwind.config.js
-│ ├── package.json
-│ └── .gitignore
-│
-├── backend/ # Flask REST API
-│ ├── app/
-│ │ ├── routes/ # API endpoints
-│ │ ├── services/ # Business logic
-│ │ ├── models/ # Data models
-│ │ └── init.py
-│ ├── config.py # Configuration
-│ ├── run.py # Entry point
-│ ├── requirements.txt # Python dependencies
-│ ├── README.md
-│ └── .gitignore
-│
-└── README.md # This file
-
-
----
 
 ## 🚀 Quick Start
 
@@ -115,8 +81,6 @@ Voice AI Assistant Builder/
 - Node.js 18+ & npm  
 - Python 3.10+  
 - Git  
-
----
 
 ### Frontend Setup
 

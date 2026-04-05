@@ -8,10 +8,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => config, (error) => Promise.reject(error));
-<<<<<<< HEAD
 
-=======
->>>>>>> ba90f48 (Hospital Bot 100% done)
 api.interceptors.response.use(
     (response) => response,
     (error) => { console.error('API Error:', error); return Promise.reject(error); }
@@ -28,17 +25,15 @@ export const agentAPI = {
         api.post(`/agents/${agentId}/knowledge`, formData, {
             headers: { 'Content-Type': 'multipart/form-data' },
         }),
+
+    // ── FIXED: was '/agents/extract-hospital-fields' ──────────────────────
+    extractHospitalFields: (formData) =>
+        api.post('/knowledge/extract-hospital-fields', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        }),
+
     buildAgent: (agentId) => api.post(`/agents/${agentId}/build`),
 
-<<<<<<< HEAD
-    // Healthcare bot — fetches real-time MongoDB hospital data
-    testAgent: (agentId, message) => api.post(`/agents/${agentId}/test`, { message }),
-
-    // General bot — domain-aware, no hospital data injected
-    testGeneralAgent: (message, domain) =>
-        api.post('/agents/general/chat', { message, domain }),
-=======
-    // Healthcare bot — stateful, multi-hospital, multilingual
     testAgent: (agentId, message, sessionId, language = 'English') =>
         api.post(`/agents/${agentId}/test`, {
             message,
@@ -50,7 +45,6 @@ export const agentAPI = {
     resetSession: (agentId, sessionId) =>
         api.post(`/agents/${agentId}/reset-session`, { session_id: sessionId }),
 
-    // General bot — domain-aware, multilingual
     testGeneralAgent: (message, domain, language = 'English') =>
         api.post('/agents/general/chat', {
             message,
@@ -58,9 +52,20 @@ export const agentAPI = {
             city: getCity(),
             language,
         }),
->>>>>>> ba90f48 (Hospital Bot 100% done)
 
     getAgentStatus: (agentId) => api.get(`/agents/${agentId}/status`),
+};
+
+export const dataAPI = {
+    hasSetup: () => api.get('/data/has-setup', {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+    }),
+    getBusinessData: () => api.get('/data/get-business-data', {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+    }),
+    saveBusinessData: (payload) => api.post('/data/save-business-data', payload, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+    }),
 };
 
 export default api;

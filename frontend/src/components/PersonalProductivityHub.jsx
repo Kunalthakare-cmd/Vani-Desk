@@ -7,45 +7,19 @@ import { createLifestyleReminder, nextFireAfterAcknowledge } from '../utils/pers
 import { PersonalCalendarPanel } from './PersonalCalendarPanel';
 
 const TABS = [
-    { id: 'tasks', label: 'To-Do', icon: CheckSquare },
+    { id: 'tasks',    label: 'To-Do',    icon: CheckSquare },
     { id: 'calendar', label: 'Calendar', icon: Calendar },
-    { id: 'reminders', label: 'Reminders', icon: Bell },
+    { id: 'reminders',label: 'Reminders',icon: Bell },
 ];
 
 const LIFESTYLE_PRESETS = [
-    {
-        label: 'Water (every 2h)',
-        template: {
-            title: 'Drink water',
-            intervalMinutes: 120,
-            recurrence: { kind: 'interval', intervalMinutes: 120 },
-        },
-    },
-    {
-        label: 'Stretch (hourly)',
-        template: {
-            title: 'Stretch / move',
-            intervalMinutes: 60,
-            recurrence: { kind: 'interval', intervalMinutes: 60 },
-        },
-    },
-    {
-        label: 'Break (hourly)',
-        template: {
-            title: 'Take a short break',
-            intervalHours: 1,
-            recurrence: { kind: 'hourly', intervalHours: 1 },
-        },
-    },
-    {
-        label: 'Walk (daily 6pm)',
-        template: {
-            title: 'Evening walk',
-            intervalMinutes: 0,
-            recurrence: { kind: 'daily' },
-        },
-    },
+    { label: 'Water (every 2h)',  template: { title: 'Drink water',       intervalMinutes: 120, recurrence: { kind: 'interval', intervalMinutes: 120 } } },
+    { label: 'Stretch (hourly)',  template: { title: 'Stretch / move',    intervalMinutes: 60,  recurrence: { kind: 'interval', intervalMinutes: 60  } } },
+    { label: 'Break (hourly)',    template: { title: 'Take a short break', intervalHours: 1,    recurrence: { kind: 'hourly',   intervalHours: 1      } } },
+    { label: 'Walk (daily 6pm)', template: { title: 'Evening walk',       intervalMinutes: 0,  recurrence: { kind: 'daily'                           } } },
 ];
+
+const PRIORITY_COLORS = { high: 'bg-red-100 text-red-700', medium: 'bg-yellow-100 text-yellow-700', low: 'bg-green-100 text-green-700' };
 
 function sortOpenTasks(list) {
     const pr = { high: 0, medium: 1, low: 2 };
@@ -59,15 +33,15 @@ function sortOpenTasks(list) {
 }
 
 export const PersonalProductivityHub = ({ data, onChange }) => {
-    const [tab, setTab] = useState('tasks');
-    const [taskTitle, setTaskTitle] = useState('');
-    const [eventTitle, setEventTitle] = useState('');
-    const [eventStart, setEventStart] = useState('');
-    const [eventEnd, setEventEnd] = useState('');
+    const [tab, setTab]                   = useState('tasks');
+    const [taskTitle, setTaskTitle]       = useState('');
+    const [eventTitle, setEventTitle]     = useState('');
+    const [eventStart, setEventStart]     = useState('');
+    const [eventEnd, setEventEnd]         = useState('');
     const [reminderTitle, setReminderTitle] = useState('');
     const [reminderWhen, setReminderWhen] = useState('');
     const [editingTaskId, setEditingTaskId] = useState(null);
-    const [editDraft, setEditDraft] = useState('');
+    const [editDraft, setEditDraft]       = useState('');
 
     const { tasks, events, reminders } = data;
 
@@ -78,13 +52,9 @@ export const PersonalProductivityHub = ({ data, onChange }) => {
 
     const conflicts = useMemo(() => {
         const list = [];
-        for (let i = 0; i < events.length; i++) {
-            for (let j = i + 1; j < events.length; j++) {
-                if (overlaps(events[i], events[j])) {
-                    list.push([events[i], events[j]]);
-                }
-            }
-        }
+        for (let i = 0; i < events.length; i++)
+            for (let j = i + 1; j < events.length; j++)
+                if (overlaps(events[i], events[j])) list.push([events[i], events[j]]);
         return list;
     }, [events]);
 
@@ -96,18 +66,7 @@ export const PersonalProductivityHub = ({ data, onChange }) => {
         const now = new Date().toISOString();
         onChange((prev) => ({
             ...prev,
-            tasks: [
-                ...prev.tasks,
-                {
-                    id: newId(),
-                    title: t,
-                    completed: false,
-                    priority: 'medium',
-                    dueDate: null,
-                    createdAt: now,
-                    updatedAt: now,
-                },
-            ],
+            tasks: [...prev.tasks, { id: newId(), title: t, completed: false, priority: 'medium', dueDate: null, createdAt: now, updatedAt: now }],
         }));
         setTaskTitle('');
     };
@@ -116,65 +75,39 @@ export const PersonalProductivityHub = ({ data, onChange }) => {
         const title = eventTitle.trim();
         if (!title || !eventStart) return;
         const start = new Date(eventStart);
-        const end = eventEnd ? new Date(eventEnd) : new Date(start.getTime() + 60 * 60 * 1000);
-        const ev = { id: newId(), title, startISO: start.toISOString(), endISO: end.toISOString(), participants: [], notes: '' };
+        const end   = eventEnd ? new Date(eventEnd) : new Date(start.getTime() + 60 * 60 * 1000);
+        const ev    = { id: newId(), title, startISO: start.toISOString(), endISO: end.toISOString(), participants: [], notes: '' };
         onChange((prev) => {
-            const hit = prev.events.find((e) => overlaps(e, ev));
+            const hit = prev.events.find(e => overlaps(e, ev));
             if (hit) {
                 const { start: s, end: e } = suggestSlotAfterConflict(hit, start);
-                const ok = window.confirm(
-                    `Overlaps with "${hit.title}". Use suggested slot ${s.toLocaleString()} – ${e.toLocaleString()} instead?`
-                );
+                const ok = window.confirm(`Overlaps with "${hit.title}". Use ${s.toLocaleString()} – ${e.toLocaleString()} instead?`);
                 if (!ok) return prev;
-                return {
-                    ...prev,
-                    events: [
-                        ...prev.events,
-                        {
-                            ...ev,
-                            startISO: s.toISOString(),
-                            endISO: e.toISOString(),
-                        },
-                    ],
-                };
+                return { ...prev, events: [...prev.events, { ...ev, startISO: s.toISOString(), endISO: e.toISOString() }] };
             }
             return { ...prev, events: [...prev.events, ev] };
         });
-        setEventTitle('');
-        setEventStart('');
-        setEventEnd('');
+        setEventTitle(''); setEventStart(''); setEventEnd('');
     };
 
     const addReminder = () => {
         const title = reminderTitle.trim();
         if (!title || !reminderWhen) return;
-        const fireAt = new Date(reminderWhen);
         onChange((prev) => ({
             ...prev,
-            reminders: [
-                ...prev.reminders,
-                {
-                    id: newId(),
-                    title,
-                    fireAt: fireAt.toISOString(),
-                    snoozedUntil: null,
-                    done: false,
-                    category: 'general',
-                    smartNudge: false,
-                    recurrence: { kind: 'none' },
-                    linkedTaskId: null,
-                },
-            ],
+            reminders: [...prev.reminders, {
+                id: newId(), title, fireAt: new Date(reminderWhen).toISOString(),
+                snoozedUntil: null, done: false, category: 'general',
+                smartNudge: false, recurrence: { kind: 'none' }, linkedTaskId: null,
+            }],
         }));
-        setReminderTitle('');
-        setReminderWhen('');
+        setReminderTitle(''); setReminderWhen('');
     };
 
     const addPresetReminder = (preset) => {
         const base = createLifestyleReminder(preset.template);
         if (preset.template.recurrence?.kind === 'daily' && !preset.template.intervalMinutes) {
-            const d = new Date();
-            d.setHours(18, 0, 0, 0);
+            const d = new Date(); d.setHours(18, 0, 0, 0);
             if (d.getTime() < Date.now()) d.setDate(d.getDate() + 1);
             base.fireAt = d.toISOString();
         }
@@ -185,15 +118,9 @@ export const PersonalProductivityHub = ({ data, onChange }) => {
         const now = new Date().toISOString();
         onChange((prev) => ({
             ...prev,
-            tasks: prev.tasks.map((x) =>
-                x.id === t.id
-                    ? {
-                          ...x,
-                          completed: !x.completed,
-                          completedAt: !x.completed ? now : null,
-                          updatedAt: now,
-                      }
-                    : x
+            tasks: prev.tasks.map(x => x.id === t.id
+                ? { ...x, completed: !x.completed, completedAt: !x.completed ? now : null, updatedAt: now }
+                : x
             ),
         }));
     };
@@ -201,39 +128,57 @@ export const PersonalProductivityHub = ({ data, onChange }) => {
     const saveTaskEdit = (id) => {
         const title = editDraft.trim();
         if (!title) return;
-        const now = new Date().toISOString();
         onChange((prev) => ({
             ...prev,
-            tasks: prev.tasks.map((x) => (x.id === id ? { ...x, title, updatedAt: now } : x)),
+            tasks: prev.tasks.map(x => x.id === id ? { ...x, title, updatedAt: new Date().toISOString() } : x),
         }));
         setEditingTaskId(null);
     };
 
-    const activeReminders = reminders.filter((r) => !r.done);
-    const doneTasks = tasks.filter((t) => t.completed);
-    const openTasks = sortOpenTasks(tasks.filter((t) => !t.completed));
+    const openTasks  = sortOpenTasks(tasks.filter(t => !t.completed));
+    const doneTasks  = tasks.filter(t => t.completed).sort((a, b) => new Date(b.completedAt || b.updatedAt) - new Date(a.completedAt || a.updatedAt));
+    const activeReminders = reminders.filter(r => !r.done);
 
-    const onUpdateEvents = patchEvents;
+    // Tasks shown on calendar:
+    // - tasks WITH a dueDate → shown at their due time
+    // - tasks WITHOUT a dueDate → shown as all-day items on today (so they're always visible)
+    const taskEvents = useMemo(() =>
+        tasks
+            .filter(t => !t.completed)  // only show incomplete tasks
+            .map(t => {
+                const base = t.dueDate ? new Date(t.dueDate) : new Date();
+                if (!t.dueDate) { base.setHours(0, 0, 0, 0); } // all-day bucket
+                const end = new Date(base.getTime() + 30 * 60 * 1000);
+                return {
+                    id:           `task_${t.id}`,
+                    title:        t.title,   // keep original title with emoji intact
+                    startISO:     base.toISOString(),
+                    endISO:       end.toISOString(),
+                    participants: [],
+                    notes:        '',
+                    isTask:       true,
+                    completed:    t.completed,
+                };
+            }),
+        [tasks]
+    );
+
+    const allCalendarItems = useMemo(() => [...sortedEvents, ...taskEvents], [sortedEvents, taskEvents]);
 
     return (
         <div className="card p-0 overflow-hidden border border-indigo-100 shadow-lg">
             <div className="bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-4 py-3">
                 <h2 className="text-lg font-bold">Your day</h2>
-                <p className="text-indigo-100 text-xs mt-0.5">Conversation-aware tasks, calendar, and reminders</p>
+                <p className="text-indigo-100 text-xs mt-0.5">Conversation-aware tasks, calendar &amp; reminders</p>
             </div>
 
             <div className="flex border-b border-gray-100">
                 {TABS.map(({ id, label, icon: Icon }) => (
-                    <button
-                        key={id}
-                        type="button"
-                        onClick={() => setTab(id)}
+                    <button key={id} type="button" onClick={() => setTab(id)}
                         className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-sm font-semibold transition-colors ${
                             tab === id ? 'text-indigo-600 border-b-2 border-indigo-600 bg-indigo-50/50' : 'text-gray-500 hover:text-gray-700'
-                        }`}
-                    >
-                        <Icon size={16} />
-                        {label}
+                        }`}>
+                        <Icon size={16} />{label}
                     </button>
                 ))}
             </div>
@@ -241,187 +186,142 @@ export const PersonalProductivityHub = ({ data, onChange }) => {
             <div className="p-4 max-h-[min(85vh,720px)] overflow-y-auto">
                 {conflicts.length > 0 && (
                     <div className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs">
-                        <strong>Scheduling conflict:</strong> two or more events overlap. Adjust times in the calendar.
+                        <strong>Scheduling conflict:</strong> two or more events overlap.
                     </div>
                 )}
 
+                {/* ── TO-DO TAB ── */}
                 {tab === 'tasks' && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
                         <div className="flex gap-2">
-                            <input
-                                value={taskTitle}
-                                onChange={(e) => setTaskTitle(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && addTask()}
-                                placeholder="New task…"
-                                className="flex-1 px-3 py-2 rounded-lg border border-gray-200 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
-                            />
+                            <input value={taskTitle} onChange={e => setTaskTitle(e.target.value)}
+                                onKeyDown={e => e.key === 'Enter' && addTask()}
+                                placeholder="New task… (or just tell the bot)"
+                                className="flex-1 px-3 py-2 rounded-lg border border-gray-200 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
                             <button type="button" onClick={addTask} className="btn-primary py-2 px-3 text-sm flex items-center gap-1">
                                 <Plus size={16} /> Add
                             </button>
                         </div>
+
                         <div>
-                            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Open (priority & due)</p>
+                            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+                                Open ({openTasks.length})
+                            </p>
                             <ul className="space-y-2">
-                                {openTasks.length === 0 && <li className="text-sm text-gray-400">No open tasks</li>}
-                                {openTasks.map((t) => (
+                                {openTasks.length === 0 && <li className="text-sm text-gray-400">No open tasks — tell the bot to add one!</li>}
+                                {openTasks.map(t => (
                                     <li key={t.id} className="flex items-start gap-2 p-2 rounded-lg bg-gray-50 border border-gray-100">
-                                        <input
-                                            type="checkbox"
-                                            checked={false}
-                                            onChange={() => toggleTaskComplete(t)}
-                                            className="mt-1"
-                                            aria-label="Mark complete"
-                                        />
+                                        {/* ✅ Fixed: use t.completed, not hardcoded false */}
+                                        <input type="checkbox" checked={t.completed} onChange={() => toggleTaskComplete(t)}
+                                            className="mt-1 accent-indigo-600" aria-label="Mark complete" />
                                         <div className="flex-1 min-w-0">
                                             {editingTaskId === t.id ? (
                                                 <div className="flex gap-1">
-                                                    <input
-                                                        value={editDraft}
-                                                        onChange={(e) => setEditDraft(e.target.value)}
+                                                    <input value={editDraft} onChange={e => setEditDraft(e.target.value)}
                                                         className="flex-1 text-sm px-2 py-1 border border-indigo-200 rounded"
-                                                        onKeyDown={(e) => e.key === 'Enter' && saveTaskEdit(t.id)}
-                                                    />
-                                                    <button type="button" className="text-xs text-indigo-600 font-semibold" onClick={() => saveTaskEdit(t.id)}>
-                                                        Save
-                                                    </button>
+                                                        onKeyDown={e => e.key === 'Enter' && saveTaskEdit(t.id)} />
+                                                    <button type="button" className="text-xs text-indigo-600 font-semibold" onClick={() => saveTaskEdit(t.id)}>Save</button>
                                                 </div>
                                             ) : (
                                                 <p className="text-sm text-gray-800">{t.title}</p>
                                             )}
                                             {t.dueDate && (
-                                                <p className="text-[10px] text-gray-400 mt-0.5">Due {new Date(t.dueDate).toLocaleString()}</p>
+                                                <p className="text-[10px] text-gray-400 mt-0.5">
+                                                    Due {new Date(t.dueDate).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                </p>
                                             )}
-                                            <div className="flex gap-2 mt-1 flex-wrap">
-                                                {['low', 'medium', 'high'].map((p) => (
-                                                    <button
-                                                        key={p}
-                                                        type="button"
-                                                        onClick={() =>
-                                                            onChange((prev) => ({
-                                                                ...prev,
-                                                                tasks: prev.tasks.map((x) =>
-                                                                    x.id === t.id ? { ...x, priority: p, updatedAt: new Date().toISOString() } : x
-                                                                ),
-                                                            }))
-                                                        }
-                                                        className={`text-[10px] px-2 py-0.5 rounded-full capitalize ${
-                                                            t.priority === p ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-600'
-                                                        }`}
-                                                    >
+                                            <div className="flex gap-1.5 mt-1 flex-wrap">
+                                                <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${PRIORITY_COLORS[t.priority]}`}>
+                                                    {t.priority}
+                                                </span>
+                                                {['low','medium','high'].map(p => (
+                                                    <button key={p} type="button"
+                                                        onClick={() => onChange(prev => ({ ...prev, tasks: prev.tasks.map(x => x.id === t.id ? { ...x, priority: p, updatedAt: new Date().toISOString() } : x) }))}
+                                                        className={`text-[10px] px-2 py-0.5 rounded-full capitalize ${t.priority === p ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-600'}`}>
                                                         {p}
                                                     </button>
                                                 ))}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setEditingTaskId(t.id);
-                                                        setEditDraft(t.title);
-                                                    }}
-                                                    className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 flex items-center gap-0.5"
-                                                >
+                                                <button type="button" onClick={() => { setEditingTaskId(t.id); setEditDraft(t.title); }}
+                                                    className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 flex items-center gap-0.5">
                                                     <Pencil size={10} /> Edit
                                                 </button>
                                             </div>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => onChange((prev) => ({ ...prev, tasks: prev.tasks.filter((x) => x.id !== t.id) }))}
-                                            className="text-gray-400 hover:text-red-500 p-1"
-                                            aria-label="Delete task"
-                                        >
+                                        <button type="button" onClick={() => onChange(prev => ({ ...prev, tasks: prev.tasks.filter(x => x.id !== t.id) }))}
+                                            className="text-gray-400 hover:text-red-500 p-1" aria-label="Delete task">
                                             <Trash2 size={16} />
                                         </button>
                                     </li>
                                 ))}
                             </ul>
                         </div>
-                        <div>
-                            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Completed (history)</p>
-                            <ul className="space-y-1">
-                                {doneTasks.length === 0 && <li className="text-sm text-gray-400">None yet</li>}
-                                {doneTasks
-                                    .slice()
-                                    .sort((a, b) => new Date(b.completedAt || b.updatedAt) - new Date(a.completedAt || a.updatedAt))
-                                    .map((t) => (
+
+                        {doneTasks.length > 0 && (
+                            <div>
+                                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Completed ({doneTasks.length})</p>
+                                <ul className="space-y-1">
+                                    {doneTasks.map(t => (
                                         <li key={t.id} className="flex items-center gap-2 text-sm text-gray-500">
-                                            <input type="checkbox" checked onChange={() => toggleTaskComplete(t)} aria-label="Mark incomplete" />
+                                            <input type="checkbox" checked onChange={() => toggleTaskComplete(t)} className="accent-indigo-600" aria-label="Mark incomplete" />
                                             <span className="line-through flex-1">{t.title}</span>
                                             {t.completedAt && (
                                                 <span className="text-[10px] text-gray-400 whitespace-nowrap">
                                                     {new Date(t.completedAt).toLocaleDateString()}
                                                 </span>
                                             )}
-                                            <button
-                                                type="button"
-                                                onClick={() => onChange((prev) => ({ ...prev, tasks: prev.tasks.filter((x) => x.id !== t.id) }))}
-                                                className="text-gray-400 hover:text-red-500"
-                                            >
-                                                <Trash2 size={14} />
-                                            </button>
+                                            <button type="button" onClick={() => onChange(prev => ({ ...prev, tasks: prev.tasks.filter(x => x.id !== t.id) }))}
+                                                className="text-gray-400 hover:text-red-500"><Trash2 size={14} /></button>
                                         </li>
                                     ))}
-                            </ul>
-                        </div>
+                                </ul>
+                            </div>
+                        )}
                     </motion.div>
                 )}
 
+                {/* ── CALENDAR TAB ── */}
                 {tab === 'calendar' && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
                         <div className="space-y-2 p-3 bg-gray-50 rounded-lg border border-gray-100">
-                            <p className="text-xs font-semibold text-gray-500">Quick add</p>
-                            <input
-                                value={eventTitle}
-                                onChange={(e) => setEventTitle(e.target.value)}
-                                placeholder="Event title"
-                                className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm"
-                            />
+                            <p className="text-xs font-semibold text-gray-500">Quick add event</p>
+                            <input value={eventTitle} onChange={e => setEventTitle(e.target.value)}
+                                placeholder="Event title (e.g. ✈️ Flight to Delhi)"
+                                className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm" />
                             <div className="grid grid-cols-2 gap-2">
                                 <div>
                                     <label className="text-[10px] text-gray-500 uppercase">Start</label>
-                                    <input
-                                        type="datetime-local"
-                                        value={eventStart}
-                                        onChange={(e) => setEventStart(e.target.value)}
-                                        className="w-full px-2 py-1.5 rounded border border-gray-200 text-xs"
-                                    />
+                                    <input type="datetime-local" value={eventStart} onChange={e => setEventStart(e.target.value)}
+                                        className="w-full px-2 py-1.5 rounded border border-gray-200 text-xs" />
                                 </div>
                                 <div>
                                     <label className="text-[10px] text-gray-500 uppercase">End (optional)</label>
-                                    <input
-                                        type="datetime-local"
-                                        value={eventEnd}
-                                        onChange={(e) => setEventEnd(e.target.value)}
-                                        className="w-full px-2 py-1.5 rounded border border-gray-200 text-xs"
-                                    />
+                                    <input type="datetime-local" value={eventEnd} onChange={e => setEventEnd(e.target.value)}
+                                        className="w-full px-2 py-1.5 rounded border border-gray-200 text-xs" />
                                 </div>
                             </div>
-                            <button type="button" onClick={addEvent} className="btn-primary w-full py-2 text-sm">
-                                Add event
-                            </button>
+                            <button type="button" onClick={addEvent} className="btn-primary w-full py-2 text-sm">Add event</button>
                         </div>
 
-                        <PersonalCalendarPanel events={sortedEvents} onUpdateEvents={onUpdateEvents} />
+                        {/* Calendar panel receives ALL items (events + tasks with due dates) */}
+                        <PersonalCalendarPanel events={allCalendarItems} onUpdateEvents={patchEvents} />
 
                         <div>
-                            <p className="text-xs font-semibold text-gray-400 mb-2">All events (list)</p>
+                            <p className="text-xs font-semibold text-gray-400 mb-2">All events ({sortedEvents.length})</p>
                             <ul className="space-y-2">
-                                {sortedEvents.length === 0 && <li className="text-sm text-gray-400">No events</li>}
-                                {sortedEvents.map((ev) => (
+                                {sortedEvents.length === 0 && <li className="text-sm text-gray-400">No events — tell the bot "I have a meeting on Friday at 3pm"</li>}
+                                {sortedEvents.map(ev => (
                                     <li key={ev.id} className="p-3 rounded-lg border border-gray-100 bg-white text-sm flex justify-between gap-2">
                                         <div>
                                             <div className="font-medium text-gray-900">{ev.title}</div>
                                             <div className="text-xs text-gray-500 mt-1 flex items-center gap-1">
                                                 <Clock size={12} />
-                                                {new Date(ev.startISO).toLocaleString()} — {new Date(ev.endISO).toLocaleTimeString()}
+                                                {new Date(ev.startISO).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                {' — '}
+                                                {new Date(ev.endISO).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
                                             </div>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => onChange((prev) => ({ ...prev, events: prev.events.filter((e) => e.id !== ev.id) }))}
-                                            className="text-xs text-red-600 self-start"
-                                        >
-                                            Delete
-                                        </button>
+                                        <button type="button" onClick={() => onChange(prev => ({ ...prev, events: prev.events.filter(e => e.id !== ev.id) }))}
+                                            className="text-xs text-red-600 self-start">Delete</button>
                                     </li>
                                 ))}
                             </ul>
@@ -429,18 +329,15 @@ export const PersonalProductivityHub = ({ data, onChange }) => {
                     </motion.div>
                 )}
 
+                {/* ── REMINDERS TAB ── */}
                 {tab === 'reminders' && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
                         <div>
-                            <p className="text-xs font-semibold text-gray-500 mb-2">Lifestyle & wellness</p>
+                            <p className="text-xs font-semibold text-gray-500 mb-2">Lifestyle &amp; wellness</p>
                             <div className="flex flex-wrap gap-2">
-                                {LIFESTYLE_PRESETS.map((p) => (
-                                    <button
-                                        key={p.label}
-                                        type="button"
-                                        onClick={() => addPresetReminder(p)}
-                                        className="text-xs px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
-                                    >
+                                {LIFESTYLE_PRESETS.map(p => (
+                                    <button key={p.label} type="button" onClick={() => addPresetReminder(p)}
+                                        className="text-xs px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">
                                         + {p.label}
                                     </button>
                                 ))}
@@ -448,108 +345,36 @@ export const PersonalProductivityHub = ({ data, onChange }) => {
                         </div>
                         <div className="space-y-2 p-3 bg-gray-50 rounded-lg border border-gray-100">
                             <p className="text-xs font-semibold text-gray-500">One-time reminder</p>
-                            <input
-                                value={reminderTitle}
-                                onChange={(e) => setReminderTitle(e.target.value)}
-                                placeholder="Reminder"
-                                className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm"
-                            />
-                            <input
-                                type="datetime-local"
-                                value={reminderWhen}
-                                onChange={(e) => setReminderWhen(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm"
-                            />
-                            <button type="button" onClick={addReminder} className="btn-primary w-full py-2 text-sm">
-                                Add reminder
-                            </button>
+                            <input value={reminderTitle} onChange={e => setReminderTitle(e.target.value)}
+                                placeholder="Reminder text" className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm" />
+                            <input type="datetime-local" value={reminderWhen} onChange={e => setReminderWhen(e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm" />
+                            <button type="button" onClick={addReminder} className="btn-primary w-full py-2 text-sm">Add reminder</button>
                         </div>
                         <ul className="space-y-2">
                             {activeReminders.length === 0 && <li className="text-sm text-gray-400">No active reminders</li>}
-                            {activeReminders.map((r) => (
+                            {activeReminders.map(r => (
                                 <li key={r.id} className="p-3 rounded-lg border border-gray-100 flex flex-col gap-2">
-                                    <div className="flex items-start justify-between gap-2">
-                                        <div>
-                                            <div className="text-sm font-medium">{r.title}</div>
-                                            <div className="text-xs text-gray-500">{new Date(r.fireAt).toLocaleString()}</div>
-                                            {r.recurrence?.kind !== 'none' && (
-                                                <div className="text-[10px] text-emerald-600 mt-1">
-                                                    Recurring · smart nudge {r.smartNudge ? 'on' : 'off'}
-                                                </div>
-                                            )}
-                                        </div>
+                                    <div>
+                                        <div className="text-sm font-medium">{r.title}</div>
+                                        <div className="text-xs text-gray-500">{new Date(r.fireAt).toLocaleString()}</div>
+                                        {r.recurrence?.kind !== 'none' && (
+                                            <div className="text-[10px] text-emerald-600 mt-1">Recurring · smart nudge {r.smartNudge ? 'on' : 'off'}</div>
+                                        )}
                                     </div>
                                     <div className="flex flex-wrap gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                onChange((prev) => ({
-                                                    ...prev,
-                                                    reminders: prev.reminders.map((x) =>
-                                                        x.id === r.id
-                                                            ? {
-                                                                  ...x,
-                                                                  snoozedUntil: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
-                                                                  fireAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
-                                                              }
-                                                            : x
-                                                    ),
-                                                }))
-                                            }
-                                            className="text-xs px-2 py-1 rounded bg-gray-100 hover:bg-gray-200"
-                                        >
-                                            Snooze 15m
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                onChange((prev) => ({
-                                                    ...prev,
-                                                    reminders: prev.reminders.map((x) =>
-                                                        x.id === r.id
-                                                            ? {
-                                                                  ...x,
-                                                                  fireAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-                                                              }
-                                                            : x
-                                                    ),
-                                                }))
-                                            }
-                                            className="text-xs px-2 py-1 rounded bg-gray-100 hover:bg-gray-200"
-                                        >
-                                            Snooze 1h
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                const next = nextFireAfterAcknowledge(r, new Date());
-                                                if (next) {
-                                                    onChange((prev) => ({
-                                                        ...prev,
-                                                        reminders: prev.reminders.map((x) =>
-                                                            x.id === r.id ? { ...x, fireAt: next, done: false } : x
-                                                        ),
-                                                    }));
-                                                } else {
-                                                    onChange((prev) => ({
-                                                        ...prev,
-                                                        reminders: prev.reminders.map((x) => (x.id === r.id ? { ...x, done: true } : x)),
-                                                    }));
-                                                }
-                                            }}
-                                            className="text-xs px-2 py-1 rounded bg-indigo-100 text-indigo-800"
-                                        >
+                                        <button type="button" onClick={() => onChange(prev => ({ ...prev, reminders: prev.reminders.map(x => x.id === r.id ? { ...x, fireAt: new Date(Date.now() + 15 * 60 * 1000).toISOString() } : x) }))}
+                                            className="text-xs px-2 py-1 rounded bg-gray-100 hover:bg-gray-200">Snooze 15m</button>
+                                        <button type="button" onClick={() => onChange(prev => ({ ...prev, reminders: prev.reminders.map(x => x.id === r.id ? { ...x, fireAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() } : x) }))}
+                                            className="text-xs px-2 py-1 rounded bg-gray-100 hover:bg-gray-200">Snooze 1h</button>
+                                        <button type="button" onClick={() => {
+                                            const next = nextFireAfterAcknowledge(r, new Date());
+                                            onChange(prev => ({ ...prev, reminders: prev.reminders.map(x => x.id === r.id ? (next ? { ...x, fireAt: next, done: false } : { ...x, done: true }) : x) }));
+                                        }} className="text-xs px-2 py-1 rounded bg-indigo-100 text-indigo-800">
                                             {r.recurrence?.kind !== 'none' ? 'Done (next)' : 'Done'}
                                         </button>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                onChange((prev) => ({ ...prev, reminders: prev.reminders.filter((x) => x.id !== r.id) }))
-                                            }
-                                            className="text-xs text-red-600"
-                                        >
-                                            Delete
-                                        </button>
+                                        <button type="button" onClick={() => onChange(prev => ({ ...prev, reminders: prev.reminders.filter(x => x.id !== r.id) }))}
+                                            className="text-xs text-red-600">Delete</button>
                                     </div>
                                 </li>
                             ))}

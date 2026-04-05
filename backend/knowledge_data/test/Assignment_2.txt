@@ -1,0 +1,1 @@
+[DOCX content from Assignment_2.docx — install python-docx for extraction]

@@ -6,6 +6,8 @@ from app.routes.voices import voices_bp
 from app.routes.business import business_bp
 from app.routes.auth import auth_bp
 from app.routes.data import data_bp
+from app.routes.notify import notify_bp
+from app.routes.knowledge_routes import knowledge_bp  # ← ADD THIS
 
 # Create main API blueprint
 api_blueprint = Blueprint('api', __name__, url_prefix='/api')
@@ -16,6 +18,8 @@ api_blueprint.register_blueprint(voices_bp)
 api_blueprint.register_blueprint(business_bp)
 api_blueprint.register_blueprint(auth_bp)
 api_blueprint.register_blueprint(data_bp)
+api_blueprint.register_blueprint(notify_bp)
+api_blueprint.register_blueprint(knowledge_bp)  # ← ADD THIS
 
 @api_blueprint.route('/')
 def api_index():
@@ -27,6 +31,7 @@ def api_index():
             'voices': '/voices',
             'business': '/business-types',
             'auth': '/auth',
-            'data': '/data'
+            'data': '/data',
+            'knowledge': '/knowledge'  # ← ADD THIS
         }
     }, 200

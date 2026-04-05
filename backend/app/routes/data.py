@@ -28,6 +28,33 @@ def token_required(f):
     return decorated
 
 
+@data_bp.route('/has-setup', methods=['GET'])
+def has_setup():
+    """
+    Check if the authenticated business user has already completed hospital setup.
+    Returns { hasSetup: bool } — used by frontend to decide new-user vs returning-user flow.
+    """
+    try:
+        hospital_id = None
+        auth_header = request.headers.get('Authorization', '')
+        if auth_header.startswith('Bearer '):
+            try:
+                payload = jwt.decode(auth_header[7:], JWT_SECRET, algorithms=['HS256'])
+                hospital_id = payload.get('user_id')
+            except Exception:
+                pass
+
+        if hospital_id:
+            profile = hospital_profile_collection.find_one({'hospital_id': hospital_id}, {'_id': 0})
+        else:
+            profile = hospital_profile_collection.find_one({}, {'_id': 0})
+
+        has = bool(profile and (profile.get('hospital_name') or profile.get('doctors') or profile.get('beds')))
+        return jsonify({'hasSetup': has}), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
 @data_bp.route('/get-business-data', methods=['GET'])
 def get_business_data():
     """
@@ -36,7 +63,6 @@ def get_business_data():
     Bookings are filtered to only show this hospital's bookings.
     """
     try:
-<<<<<<< HEAD
         beds = list(beds_collection.find({}, {'_id': 0}))
         doctors = list(doctors_collection.find({}, {'_id': 0}))
         opd = opd_collection.find_one({}, {'_id': 0})
@@ -45,7 +71,6 @@ def get_business_data():
 
         # Fetch custom fields stored in profile
         custom_fields = profile.pop('customFields', []) if profile else []
-=======
         # Identify the owner from the token (optional — works without auth too)
         hospital_id = None
         hospital_name = None
@@ -85,21 +110,17 @@ def get_business_data():
             ))
         else:
             bookings = list(bookings_collection.find({}, {'_id': 0}))
->>>>>>> ba90f48 (Hospital Bot 100% done)
 
         return jsonify({
             'data': {
                 'beds': beds,
                 'doctors': doctors,
-<<<<<<< HEAD
                 'opd': opd or {},
                 'bookings': bookings,
                 'profile': profile or {},
-=======
                 'opd': opd,
                 'bookings': bookings,
                 'profile': profile,
->>>>>>> ba90f48 (Hospital Bot 100% done)
                 'customFields': custom_fields,
             }
         }), 200
@@ -116,8 +137,18 @@ def save_business_data(current_user):
     try:
         payload = request.get_json()
 
-        # ── Beds ──────────────────────────────────────────────────────────
-        for bed in (payload.get('beds') or []):
+        # ── Normalise beds ─────────────────────────────────────────────────
+        # Accept both array [{type,available,total}] and object {icu:5,general:10}
+        raw_beds = payload.get('beds') or []
+        if isinstance(raw_beds, dict):
+            # Convert object format → array format
+            raw_beds = [
+                {'type': k.capitalize(), 'available': int(v or 0), 'total': int(v or 0)}
+                for k, v in raw_beds.items()
+            ]
+        beds_array = [b for b in raw_beds if b.get('type')]
+
+        for bed in beds_array:
             beds_collection.update_one(
                 {'type': bed['type']},
                 {'$set': {
@@ -128,55 +159,45 @@ def save_business_data(current_user):
                 upsert=True
             )
 
-        # ── Doctors (full fields including time + date) ────────────────────
-        # Replace all doctors with the new list for simplicity
+        # ── Doctors ────────────────────────────────────────────────────────
         doctors_collection.delete_many({})
+        doctors_array = []
         for doc in (payload.get('doctors') or []):
             if doc.get('name', '').strip():
-                doctors_collection.insert_one({
+                d = {
                     'name': doc['name'],
-                    'specialty': doc.get('specialty', 'General Physician'),
+                    'specialty': doc.get('specialty') or doc.get('specialization') or 'General Physician',
                     'start_time': doc.get('start_time', '09:00'),
                     'end_time': doc.get('end_time', '17:00'),
                     'available_date': doc.get('available_date', ''),
                     'available': bool(doc.get('available', True)),
-                })
+                }
+                doctors_collection.insert_one(d.copy())
+                doctors_array.append(d)
 
-        # ── OPD ───────────────────────────────────────────────────────────
-        opd = payload.get('opd')
-        if opd:
-            opd_collection.update_one(
-                {},
-                {'$set': {
-                    'status': opd.get('status', 'Open'),
-                    'start_time': opd.get('start_time', '09:00'),
-                    'end_time': opd.get('end_time', '17:00'),
-                    'date': opd.get('date', ''),
-                    'current_queue': int(opd.get('current_queue', 0)),
-                    'timings': f"{opd.get('start_time','09:00')} - {opd.get('end_time','17:00')}",
-                }},
-                upsert=True
-            )
+        # ── OPD ────────────────────────────────────────────────────────────
+        opd = payload.get('opd') or {}
+        opd_doc = {
+            'status': opd.get('status', 'Open'),
+            'start_time': opd.get('start_time') or opd.get('open', '09:00'),
+            'end_time': opd.get('end_time') or opd.get('close', '17:00'),
+            'date': opd.get('date', ''),
+            'current_queue': int(opd.get('current_queue', 0)),
+            'timings': opd.get('timings') or f"{opd.get('start_time','09:00')} - {opd.get('end_time','17:00')}",
+        }
+        opd_collection.update_one({}, {'$set': opd_doc}, upsert=True)
 
-        # ── Hospital profile + custom fields ──────────────────────────────
+        # ── Hospital profile — embed beds/doctors/opd so bot can read them ─
         profile = payload.get('profile') or {}
         profile['customFields'] = payload.get('customFields') or []
-<<<<<<< HEAD
-        hospital_profile_collection.update_one(
-            {},
-=======
-        # Store beds/doctors/opd inside the profile so get_hospital_status_for() can read them
-        profile['beds']    = payload.get('beds') or []
-        profile['doctors'] = payload.get('doctors') or []
-        profile['opd']     = payload.get('opd') or {}
-        # Tag with the owner's user_id and city for multi-hospital filtering
+        # CRITICAL: embed live data inside profile so get_hospital_status_for() works
+        profile['beds']    = beds_array
+        profile['doctors'] = doctors_array
+        profile['opd']     = opd_doc
         profile['hospital_id'] = current_user.get('user_id', '')
-        if not profile.get('city') and profile.get('address'):
-            # Try to extract city from address as fallback
-            pass
+
         hospital_profile_collection.update_one(
             {'hospital_id': profile['hospital_id']} if profile['hospital_id'] else {},
->>>>>>> ba90f48 (Hospital Bot 100% done)
             {'$set': profile},
             upsert=True
         )

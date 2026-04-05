@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 
-// Step 1: Personal vs Business
 const ASSISTANT_TYPES = [
     {
         id: 'personal',
@@ -26,32 +25,25 @@ const ASSISTANT_TYPES = [
     },
 ];
 
-// Step 2: Business domain selection
 const BUSINESS_DOMAINS = [
-    { id: 'healthcare', label: 'Healthcare', icon: '🏥', description: 'Hospital beds, doctors, OPD, appointments', bg: 'bg-red-50', border: 'border-red-200 hover:border-red-500' },
-    { id: 'banking', label: 'Banking & Finance', icon: '🏦', description: 'Loans, accounts, EMI calculations', bg: 'bg-green-50', border: 'border-green-200 hover:border-green-500' },
-    { id: 'hotel', label: 'Hotel & Hospitality', icon: '🏨', description: 'Room bookings, check-in/out, guest services', bg: 'bg-yellow-50', border: 'border-yellow-200 hover:border-yellow-500' },
-    { id: 'retail', label: 'Retail / E-Commerce', icon: '🛒', description: 'Orders, inventory, complaints', bg: 'bg-purple-50', border: 'border-purple-200 hover:border-purple-500' },
-    { id: 'education', label: 'Education', icon: '📚', description: 'Enrollment, schedules, results, fees', bg: 'bg-indigo-50', border: 'border-indigo-200 hover:border-indigo-500' },
-    { id: 'logistics', label: 'Logistics', icon: '🚚', description: 'Shipment tracking, delivery, pickups', bg: 'bg-orange-50', border: 'border-orange-200 hover:border-orange-500' },
-    { id: 'realestate', label: 'Real Estate', icon: '🏠', description: 'Property inquiries, site visits, leads', bg: 'bg-teal-50', border: 'border-teal-200 hover:border-teal-500' },
-    { id: 'other', label: 'Other / General', icon: '🤖', description: 'General purpose AI assistant', bg: 'bg-gray-50', border: 'border-gray-200 hover:border-gray-500' },
+    { id: 'healthcare',  label: 'Healthcare',          icon: '🏥', description: 'Hospital beds, doctors, OPD, appointments',      bg: 'bg-red-50',    border: 'border-red-200 hover:border-red-500' },
+    { id: 'banking',     label: 'Banking & Finance',   icon: '🏦', description: 'Loans, accounts, EMI calculations',               bg: 'bg-green-50',  border: 'border-green-200 hover:border-green-500' },
+    { id: 'hotel',       label: 'Hotel & Hospitality', icon: '🏨', description: 'Room bookings, check-in/out, guest services',     bg: 'bg-yellow-50', border: 'border-yellow-200 hover:border-yellow-500' },
+    { id: 'retail',      label: 'Retail / E-Commerce', icon: '🛒', description: 'Orders, inventory, complaints',                   bg: 'bg-purple-50', border: 'border-purple-200 hover:border-purple-500' },
+    { id: 'education',   label: 'Education',           icon: '📚', description: 'Enrollment, schedules, results, fees',            bg: 'bg-indigo-50', border: 'border-indigo-200 hover:border-indigo-500' },
+    { id: 'logistics',   label: 'Logistics',           icon: '🚚', description: 'Shipment tracking, delivery, pickups',            bg: 'bg-orange-50', border: 'border-orange-200 hover:border-orange-500' },
+    { id: 'realestate',  label: 'Real Estate',         icon: '🏠', description: 'Property inquiries, site visits, leads',          bg: 'bg-teal-50',   border: 'border-teal-200 hover:border-teal-500' },
+    { id: 'other',       label: 'Other / General',     icon: '🤖', description: 'General purpose AI assistant',                   bg: 'bg-gray-50',   border: 'border-gray-200 hover:border-gray-500' },
 ];
 
 export const DomainSelectionPage = () => {
     const navigate = useNavigate();
-<<<<<<< HEAD
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
-    const [step, setStep] = useState(1); // 1 = personal/business, 2 = domain
-    const [assistantType, setAssistantType] = useState(null);
-
-    const handleTypeSelect = (typeId) => {
-        setAssistantType(typeId);
-=======
-    const [user, setUser] = React.useState(JSON.parse(localStorage.getItem('user') || '{}'));
-    const [step, setStep] = useState(1);
+    const [user, setUser]           = React.useState(JSON.parse(localStorage.getItem('user') || '{}'));
+    const [step, setStep]           = useState(1);
     const [editingCity, setEditingCity] = useState(false);
     const [cityDraft, setCityDraft] = useState(user.city || localStorage.getItem('userCity') || '');
+
+    const city = user.city || localStorage.getItem('userCity') || '';
 
     const saveCity = async () => {
         if (!cityDraft.trim()) return;
@@ -71,7 +63,6 @@ export const DomainSelectionPage = () => {
     };
 
     const handleTypeSelect = (typeId) => {
->>>>>>> ba90f48 (Hospital Bot 100% done)
         localStorage.setItem('assistantType', typeId);
         if (typeId === 'personal') {
             localStorage.setItem('selectedDomain', 'personal');
@@ -90,20 +81,11 @@ export const DomainSelectionPage = () => {
         }
     };
 
-<<<<<<< HEAD
-=======
-    const city = user.city || localStorage.getItem('userCity') || '';
-
->>>>>>> ba90f48 (Hospital Bot 100% done)
     return (
         <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white py-12 px-4">
             <div className="max-w-5xl mx-auto">
                 {/* Header */}
-<<<<<<< HEAD
-                <div className="flex justify-between items-center mb-10">
-=======
                 <div className="flex justify-between items-start mb-10">
->>>>>>> ba90f48 (Hospital Bot 100% done)
                     <div>
                         {step === 2 && (
                             <button onClick={() => setStep(1)} className="text-blue-500 text-sm font-semibold hover:underline mb-2 flex items-center gap-1">
@@ -116,10 +98,7 @@ export const DomainSelectionPage = () => {
                         <p className="text-gray-500 mt-1">
                             {step === 1 ? 'What kind of assistant do you need?' : 'Choose the industry that best fits your business'}
                         </p>
-<<<<<<< HEAD
-                    </div>
-                    <button onClick={() => { localStorage.clear(); navigate('/auth'); }} className="text-red-500 font-semibold hover:underline text-sm">
-=======
+
                         {/* City badge */}
                         <div className="mt-3 flex items-center gap-2">
                             {editingCity ? (
@@ -142,8 +121,9 @@ export const DomainSelectionPage = () => {
                             )}
                         </div>
                     </div>
-                    <button onClick={() => { localStorage.clear(); navigate('/auth'); }} className="text-red-500 font-semibold hover:underline text-sm mt-1">
->>>>>>> ba90f48 (Hospital Bot 100% done)
+
+                    <button onClick={() => { localStorage.clear(); navigate('/auth'); }}
+                        className="text-red-500 font-semibold hover:underline text-sm mt-1">
                         Logout
                     </button>
                 </div>

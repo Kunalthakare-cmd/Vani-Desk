@@ -10,8 +10,18 @@ import {
     weekRangeContaining,
 } from '../utils/personalCalendarUtils';
 
+// Compact label: leading emoji chars + first 2 words of text
+function compactLabel(title) {
+    if (!title) return '';
+    // Split into characters, grab leading non-letter/non-digit chars as emoji prefix
+    const emojiMatch = title.match(/^[^\w\s]+/);
+    const emoji = emojiMatch ? emojiMatch[0].trim() : '';
+    const rest  = title.slice(emoji.length).trim();
+    const words = rest.split(/\s+/).slice(0, 2).join(' ');
+    return emoji ? `${emoji} ${words}` : words || title.slice(0, 12);
+}
+
 const VIEWS = [
-    { id: 'day', label: 'Day' },
     { id: 'week', label: 'Week' },
     { id: 'month', label: 'Month' },
     { id: 'year', label: 'Year' },
@@ -138,17 +148,20 @@ export const PersonalCalendarPanel = ({ events, onUpdateEvents }) => {
                             {eventsForDay(cursor)
                                 .sort((a, b) => new Date(a.startISO) - new Date(b.startISO))
                                 .map((ev) => (
-                                    <li key={ev.id} className="flex items-start justify-between gap-2 text-sm border-b border-gray-50 pb-2">
+                                    <li key={ev.id} className={`flex items-start justify-between gap-2 text-sm border-b border-gray-50 pb-2 ${ev.isTask ? 'opacity-80' : ''}`}>
                                         <div>
-                                            <div className="font-medium">{ev.title}</div>
+                                            <div className={`font-medium ${ev.isTask ? 'text-green-700' : ''}`}>{ev.title}</div>
                                             <div className="text-xs text-gray-500">
-                                                {new Date(ev.startISO).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} –{' '}
-                                                {new Date(ev.endISO).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                {new Date(ev.startISO).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                {!ev.isTask && <> – {new Date(ev.endISO).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</>}
+                                                {ev.isTask && <span className="ml-2 text-green-600">{ev.completed ? '✅ done' : '⬜ pending'}</span>}
                                             </div>
                                         </div>
-                                        <button type="button" onClick={() => openEdit(ev)} className="text-indigo-600 p-1">
-                                            <Pencil size={14} />
-                                        </button>
+                                        {!ev.isTask && (
+                                            <button type="button" onClick={() => openEdit(ev)} className="text-indigo-600 p-1">
+                                                <Pencil size={14} />
+                                            </button>
+                                        )}
                                     </li>
                                 ))}
                         </ul>
@@ -180,9 +193,9 @@ export const PersonalCalendarPanel = ({ events, onUpdateEvents }) => {
                                 {eventsForDay(day)
                                     .slice(0, 3)
                                     .map((ev) => (
-                                        <div key={ev.id} className="truncate text-[9px] bg-violet-100 text-violet-900 rounded px-0.5">
+                                        <div key={ev.id} className={`truncate text-[9px] rounded px-0.5 ${ev.isTask ? 'bg-green-100 text-green-900' : 'bg-violet-100 text-violet-900'}`}>
                                             {new Date(ev.startISO).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{' '}
-                                            {ev.title.slice(0, 12)}
+                                            {compactLabel(ev.title)}
                                         </div>
                                     ))}
                             </div>
@@ -199,25 +212,20 @@ export const PersonalCalendarPanel = ({ events, onUpdateEvents }) => {
                         </div>
                     ))}
                     {matrix.map((cell, idx) => (
-                        <div
-                            key={idx}
-                            className={`min-h-[64px] rounded-lg border p-0.5 ${
-                                cell && sameDay(cell, new Date()) ? 'border-indigo-500 bg-indigo-50/50' : 'border-gray-100 bg-white'
-                            } ${!cell ? 'opacity-30' : ''}`}
-                        >
+                        <div key={idx} className={`min-h-[64px] rounded-lg border p-0.5 ${
+                            cell && sameDay(cell, new Date()) ? 'border-indigo-500 bg-indigo-50/50' : 'border-gray-100 bg-white'
+                        } ${!cell ? 'opacity-30' : ''}`}>
                             {cell && (
-                                <button
-                                    type="button"
-                                    className="w-full h-full text-left"
-                                    onClick={() => {
-                                        setCursor(cell);
-                                        setView('day');
-                                    }}
-                                >
-                                    <span className="font-semibold text-gray-700">{cell.getDate()}</span>
-                                    <div className="flex flex-wrap gap-0.5 mt-0.5">
+                                <button type="button" className="w-full h-full text-left"
+                                    onClick={() => { setCursor(cell); setView('day'); }}>
+                                    <span className="font-semibold text-gray-700 text-[10px]">{cell.getDate()}</span>
+                                    <div className="space-y-0.5 mt-0.5">
                                         {eventsForDay(cell).slice(0, 2).map((ev) => (
-                                            <span key={ev.id} className="h-1.5 w-1.5 rounded-full bg-indigo-500" title={ev.title} />
+                                            <div key={ev.id}
+                                                className={`truncate text-[8px] rounded px-0.5 leading-tight ${ev.isTask ? 'bg-green-50 text-green-800' : 'bg-indigo-50 text-indigo-800'}`}
+                                                title={ev.title}>
+                                                {compactLabel(ev.title)}
+                                            </div>
                                         ))}
                                         {eventsForDay(cell).length > 2 && (
                                             <span className="text-[8px] text-gray-400">+{eventsForDay(cell).length - 2}</span>
